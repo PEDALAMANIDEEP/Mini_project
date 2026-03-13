@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fraud Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="hero">
+        <div class="badge">AI Fraud Detection</div>
+        <h1>Credit Card Transaction Risk Scoring</h1>
+        <p>
+          Train a model on historical transactions and score new events in
+          seconds. Upload a CSV batch or paste a single row.
+        </p>
+        {% if not model_ready %}
+          <div class="alert">
+            Model not found. Run <code>python train.py</code> first.
+          </div>
+        {% endif %}
+        {% if error %}
+          <div class="alert error">{{ error }}</div>
+        {% endif %}
+      </header>
+
+      <main class="grid">
+        <section class="card">
+          <h2>Predict</h2>
+          <form class="form" action="/predict" method="post" enctype="multipart/form-data">
+            <label for="row_input">Single CSV row</label>
+            <textarea
+              id="row_input"
+              name="row_input"
+              placeholder="Time,V1,V2,...,V28,Amount"
+            >{{ row_input or "" }}</textarea>
+            <div class="hint">
+              Feature order: Time, V1...V28, Amount
+            </div>
+
+            <label for="file_input">Batch CSV file</label>
+            <input id="file_input" name="file_input" type="file" accept=".csv" />
+            <button type="submit" class="primary">Run Prediction</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>Model Snapshot</h2>
+          {% if metrics %}
+            <div class="metrics">
+              <div>
+                <span class="label">ROC-AUC</span>
+                <span class="value">{{ '%.4f'|format(metrics.roc_auc) }}</span>
+              </div>
+              <div>
+                <span class="label">Train Rows</span>
+                <span class="value">{{ metrics.n_train }}</span>
+              </div>
+              <div>
+                <span class="label">Test Rows</span>
+                <span class="value">{{ metrics.n_test }}</span>
+              </div>
+              <div>
+                <span class="label">Fraud Rate</span>
+                <span class="value">{{ '%.4f'|format(metrics.fraud_rate) }}</span>
+              </div>
+            </div>
+          {% else %}
+            <p class="muted">Train the model to see evaluation metrics.</p>
+          {% endif %}
+          <div class="features">
+            <h3>Expected Features</h3>
+            <p>{{ features|join(', ') }}</p>
+          </div>
+        </section>
+      </main>
+
+      {% if results %}
+        <section class="card results">
+          <h2>Results</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Prediction</th>
+                <th>Fraud Probability</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in results %}
+                <tr>
+                  <td>{{ row.index }}</td>
+                  <td class="{{ 'fraud' if row.prediction == 'Fraud' else 'normal' }}">
+                    {{ row.prediction }}
+                  </td>
+                  <td>{{ '%.4f'|format(row.probability) }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </section>
+      {% endif %}
+    </div>
+  </body>
+</html>
